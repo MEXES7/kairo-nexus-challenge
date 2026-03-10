@@ -1,0 +1,69 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+enum ApplicationStatus {
+  APPLIED
+  INTERVIEWING
+  CONTRACTED
+  COMPLETED
+  CLOSED
+}
+
+enum UserRole {
+  APPLICANT
+  COMPANY
+  ADMIN
+}
+
+model User {
+  id               String            @id @default(uuid())
+  email            String            @unique
+  name             String
+  password         String
+  role             UserRole          @default(APPLICANT)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  statusHistories  StatusHistory[]
+  applications     Application[]     @relation("ApplicantApplications")
+
+  @@map("users")
+}
+
+model Application {
+  id            String            @id @default(uuid())
+  applicantId   String
+  applicant     User              @relation("ApplicantApplications", fields: [applicantId], references: [id])
+  status        ApplicationStatus @default(APPLIED)
+  contractUrl   String?
+  jobTitle      String
+  jobDescription String?
+  companyName   String
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  statusHistory StatusHistory[]
+
+  @@map("applications")
+}
+
+model StatusHistory {
+  id             String            @id @default(uuid())
+  applicationId  String
+  application    Application       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  previousStatus ApplicationStatus?
+  newStatus      ApplicationStatus
+  changedById    String
+  changedBy      User              @relation(fields: [changedById], references: [id])
+  metadata       Json?
+  createdAt      DateTime          @default(now())
+
+  @@map("status_history")
+}
